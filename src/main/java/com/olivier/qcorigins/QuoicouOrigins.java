@@ -1,6 +1,8 @@
 package com.olivier.qcorigins;
 
+import com.olivier.qcorigins.entities.ModEntities;
 import com.olivier.qcorigins.pickpocket.PickpocketAction;
+import com.olivier.qcorigins.power.ModPowers;
 import com.olivier.qcorigins.screens.ModScreens;
 import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;
@@ -31,6 +33,8 @@ public class QuoicouOrigins implements ModInitializer {
 		ActionFactory<Pair<Entity, Entity>> factory = PickpocketAction.createFactory();
 		Registry.register(ApoliRegistries.BIENTITY_ACTION, factory.getSerializerId(), factory);
 		ModScreens.initialize();
+		ModEntities.initialize();
+		ModPowers.register();
 
 	}
 

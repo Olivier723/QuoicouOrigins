@@ -1,0 +1,11 @@
+{
+  "type": "quoicouorigins:grapple",
+  "cooldown": 40,
+  "speed": 0.4,
+  "max_length": 32.0,
+  "key": { "key": "key.origins.primary_active", "continuous": false },
+  "hud_render": {
+    "should_render": true,
+    "bar_index": 3
+  }
+}
