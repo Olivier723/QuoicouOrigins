@@ -1,5 +1,6 @@
 package com.olivier.qcorigins.pickpocket;
 
+import com.mojang.datafixers.util.Pair;
 import com.olivier.qcorigins.QuoicouOrigins;
 import com.olivier.qcorigins.screens.ModScreens;
 import net.minecraft.entity.player.PlayerEntity;
@@ -11,6 +12,7 @@ import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.screen.ArrayPropertyDelegate;
+import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.PropertyDelegate;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.screen.slot.Slot;
@@ -19,6 +21,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
+import org.jetbrains.annotations.Nullable;
 
 /**
  *  Le rendu grisé des cases de l'inventaire se fait côté client, le serveur doit syncroniser les inventaires
@@ -54,6 +57,7 @@ public class PickpocketScreenHandler extends ScreenHandler {
 
     private long pendingStart;
     private long pendingDuration;
+
 
     // Constructeur client (appelé par le type enregistré)
     public PickpocketScreenHandler(int syncId, PlayerInventory playerInv) {
@@ -128,10 +132,12 @@ public class PickpocketScreenHandler extends ScreenHandler {
     /** Slot qui paraît vide et inutilisable tant qu'il n'est pas révélé. */
     private class HiddenSlot extends Slot {
         private final int idx;
+        private final boolean offhand;
 
         HiddenSlot(Inventory inv, int index, int x, int y) {
             super(inv, index, x, y);
             this.idx = index;
+            this.offhand = (index == OFFHAND_INDEX);
         }
 
         @Override
@@ -159,6 +165,15 @@ public class PickpocketScreenHandler extends ScreenHandler {
         @Override
         public void setStack(ItemStack stack) {
             super.setStack(stack);
+        }
+
+        @Override
+        public @Nullable Pair<Identifier, Identifier> getBackgroundSprite() {
+            if (offhand) {
+                return new Pair<>(PlayerScreenHandler.BLOCK_ATLAS_TEXTURE,
+                    PlayerScreenHandler.EMPTY_OFFHAND_ARMOR_SLOT);
+            }
+            return super.getBackgroundSprite();
         }
     }
 
