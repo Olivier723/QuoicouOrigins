@@ -17,9 +17,8 @@ public class PickpocketAction {
         return new ActionFactory<>(
             QuoicouOrigins.id("open_pickpocket"),
             new SerializableData()
-                .add("hotbar_search_time", SerializableDataTypes.INT, 40)
-                .add("inventory_search_time", SerializableDataTypes.INT, 80)
-                .add("detection_chance", SerializableDataTypes.FLOAT, 0.25F)
+                .add("hotbar_search_time", SerializableDataTypes.INT, 80)
+                .add("inventory_search_time", SerializableDataTypes.INT, 40)
                 .add("steal_sound", SerializableDataTypes.IDENTIFIER, new Identifier("minecraft", "entity.item.pickup"))
                 .add("steal_sound_volume", SerializableDataTypes.FLOAT, 1.0F)
                 .add("steal_sound_pitch", SerializableDataTypes.FLOAT, 0.8F),

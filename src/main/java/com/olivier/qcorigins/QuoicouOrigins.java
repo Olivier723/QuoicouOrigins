@@ -1,6 +1,8 @@
 package com.olivier.qcorigins;
 
 import com.olivier.qcorigins.entities.ModEntities;
+import com.olivier.qcorigins.grapple.TongueGrappleAction;
+import com.olivier.qcorigins.grapple.TongueGrappleNetworking;
 import com.olivier.qcorigins.pickpocket.PickpocketAction;
 import com.olivier.qcorigins.power.ModPowers;
 import com.olivier.qcorigins.screens.ModScreens;
@@ -32,10 +34,11 @@ public class QuoicouOrigins implements ModInitializer {
 
 		ActionFactory<Pair<Entity, Entity>> factory = PickpocketAction.createFactory();
 		Registry.register(ApoliRegistries.BIENTITY_ACTION, factory.getSerializerId(), factory);
+		ActionFactory<Entity> grapple = TongueGrappleAction.createFactory();
+		Registry.register(ApoliRegistries.ENTITY_ACTION, grapple.getSerializerId(), grapple);
+		TongueGrappleNetworking.register();
 		ModScreens.initialize();
 		ModEntities.initialize();
-		ModPowers.register();
-
 	}
 
 	public static Identifier id(String path) {

@@ -6,7 +6,5 @@ import net.minecraft.registry.Registry;
 
 public class ModPowers {
     public static void register() {
-        PowerFactory<?> grapple = TongueGrapplePower.createFactory();
-        Registry.register(ApoliRegistries.POWER_FACTORY, grapple.getSerializerId(), grapple);
     }
 }

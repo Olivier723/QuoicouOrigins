@@ -1,11 +1,21 @@
 {
-  "type": "quoicouorigins:grapple",
-  "cooldown": 40,
-  "speed": 0.4,
-  "max_length": 32.0,
+  "type": "apoli:active_self",
   "key": { "key": "key.origins.primary_active", "continuous": false },
-  "hud_render": {
-    "should_render": true,
-    "bar_index": 3
+  "cooldown": 0,
+  "entity_action": {
+    "type": "quoicouorigins:grapple",
+    "speed": 0.4,
+    "max_length": 16.0,
+    "tongue_size_scale": 0.5,
+    "cooldown_power": "quoicouorigins:grapple_cooldown",
+    "on_detach_action": {
+      "type": "apoli:trigger_cooldown",
+      "power": "quoicouorigins:grapple_cooldown"
+    },
+    "block_attach_condition": {
+      "type": "apoli:in_tag",
+      "tag": "minecraft:ice",
+      "inverted": true
+    }
   }
 }
