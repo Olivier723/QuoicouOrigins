@@ -1,5 +1,7 @@
 {
-  "type": "apoli:cooldown",
-  "cooldown": 100,
+  "type": "apoli:resource",
+  "min": 0,
+  "max": 100,
+  "start_value": 0,
   "hud_render": { "should_render": true, "bar_index": 3 }
 }

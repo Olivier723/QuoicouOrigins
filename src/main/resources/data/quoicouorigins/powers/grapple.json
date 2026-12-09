@@ -2,6 +2,12 @@
   "type": "apoli:active_self",
   "key": { "key": "key.origins.primary_active", "continuous": false },
   "cooldown": 0,
+  "condition": {
+    "type": "apoli:resource",
+    "resource": "quoicouorigins:grapple_cooldown",
+    "comparison": "==",
+    "compare_to": 0
+  },
   "entity_action": {
     "type": "quoicouorigins:grapple",
     "pull_speed": 0.4,
@@ -9,8 +15,10 @@
     "tongue_size_scale": 0.5,
     "cooldown_power": "quoicouorigins:grapple_cooldown",
     "on_detach_action": {
-      "type": "apoli:trigger_cooldown",
-      "power": "quoicouorigins:grapple_cooldown"
+      "type": "apoli:change_resource",
+      "resource": "quoicouorigins:grapple_cooldown",
+      "operation": "set",
+      "change": 100
     },
     "block_attach_condition": {
       "type": "apoli:in_tag",

@@ -20,12 +20,32 @@ This template is available under the CC0 license. Feel free to learn from it and
 
 La compétence pickpocket est représentée comme une `apoli:bientity_action`, le fichier JSON associé au pouvoir est [`pickpocket.json`](src/main/resources/data/quoicouorigins/powers/pickpocket.json)
 
-**Champs JSON :**
-- `hotbar_search_time`: un entier qui représente le temps mis en ticks pour rechercher un case de la hotbar et la main secondaire (défaut : `80`)
-- `inventory_search_time`: Similaire à `hotbar_search_time` mais pour les autres cases de l'inventaire (défaut : `40`)
-- `steal_sound`: Le son qui est joué lorsque le voleur récupère un objet de l'inventaire de sa victime (défaut : `minecraft:entity.item.pickup`)
-- `steal_sound_volume`: Le volume de `steal_sound`, en type flottant (défaut : `1.0f`)
-- `steal_sound_pitch`: La hauteur de `steal_sound`, en type flottant (défaut : `0.8f`)
+##### Structure JSON
+
+|**Champ** |**Type**|**Défaut**|**Description**|
+|:-:|:-:|:-:|-|
+|`hotbar_search_time`|`int`|`80`|Représente en ticks le temps mis pour rechercher une case de la barre d'outils d'un autre joueur |
+|`inventory_search_time`|`int`|`80`|Représente en ticks le temps mis pour rechercher une case de l'inventaire d'un autre joueur |
+|`steal_sound`|[Son mincraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_item_pickup"`|Son joué lorsque le voleur récupère un objet de l'inventaire de sa victime                                                                                             |
+|`steal_sound_volume`|`float`|`1.0f`|Volume de `steal_sound` |                                                                                                                                                                       |
+|`steal_sound_pitch`|`float`|`0.8f`|                        |
+
+###### Example
+
+```json
+{
+  "bientity_action": {
+    "type": "quoicouorigins:open_pickpocket",
+    "hotbar_search_time": 140,
+    "inventory_search_time": 40,
+    "steal_sound": "minecraft:item.armor.equip_leather",
+    "steal_sound_volume": 0.9,
+    "steal_sound_pitch": 0.8
+  }
+}
+```
+
+Cet exemple joue le son d'amure en cuir un peu moins fort que la normale (1.0), avec un ton plus petit que la normale (1.0).
 
 #### Pouvoir grappin
 
@@ -35,23 +55,42 @@ Il y a deux moyens d'ajouter des conditions sur l'attache du grappin :
 - Les conditions de détachement sont évaluées à chaque tick du serveur, elles sont donc utiles afin de détacher le grappin s'il y a des changements possibles pour la cible.
 - Les conditions d'attache sont uniquement évaluées lors du contact entre le grappin et une cible
 
-**Champs JSON :**
-- `max_length`: La portée maximale du grappin en blocks, représentée par un nombre flottant (défaut : `32.0f`)
-- `pull_speed`: La vitesse d'attraction du joueur vers le point de contact (défaut : `0.4f`)
-- `on_detach_action`: Une action de type `apoli:entity_action` à effectuer lors du détachement du grappin, doit au moins contenir le bloc de JSON ci-dessous si on veut avoir un cooldown.
-```json
-"on_detach_action": {
-  "type": "apoli:trigger_cooldown",
-  "power": "quoicouorigins:grapple_cooldown"
-},
-```
-- `tongue_shoot_sound`: Le son joué lorsque le joueur tire sa langue (défaut : `minecraft:entity.frog.tongue`)
-- `tongue_shoot_volume`: Le volume de `tongue_shoot_sound`, en type flottant (défaut : `1.0f`)
-- `tongue_shoot_pitch`: La hauteur de `tongue_shoot_sound`, en type flottant (défaut : `1.0f`)
+##### Structure JSON
 
-| Paramètre JSON   | Type Apoli | Évaluée sur |
-|:-------------------------|:--------------------|:-------------------------------------------------|
-| detach_condition| `apoli:entity_action`| le propriétaire (le joueur)|
-| block_detach_condition| `apoli:block_action` | le bloc d'accroche (si accroché à un bloc)|
-| entity_detach_condition| `apoli:entity_action` | l'entité accrochée (si accroché à une entité)|
-| bientity_detach_condition| `apoli:bientity_action` | propriétaire (acteur) et entité accrochée (cible)|
+|**Champ** |**Type**|**Défaut**|**Description**|
+|:-:|:-:|:-:|-|
+|`max_length`|`float`|`32.0`|Distance maximale du grappin en blocks|
+|`pull_speed`|`float`|`0.4`|Vitesse à laquelle le grappin tracte vers la cible en blocs par seconde|
+|`on_detach_action`|`apoli:entity_action`||Action à effectuer lors du détachement du grappin|
+|`detach_condition`|`apoli:entity_condition`||Condition de détache (évaluée sur le joueur)|
+|`block_detach_condition`|`apoli:entity_condition`||Condition de détache d'un bloc (évaluée sur le bloc ciblé)|
+|`entity_detach_condition`|`apoli:block_condition`||Condition de détache d'une entité  (évaluée sur l'entitée ciblée)|
+|`bientity_detach_condition`|`apoli:entity_condition`||Condition de détache d'une entité (évaluée sur l'acteur et sur la cible)|
+|`attach_condition`|`apoli:entity_condition`||Condition d'attache à une cible (évaluée sur le joueur au moment de l'attache)|
+|`block_attach_condition`|`apoli:entity_condition`||Condition d'attache à un bloc (évaluée sur le bloc ciblé au moment de l'attache)|
+|`entity_attach_condition`|`apoli:block_condition`||Condition d'attache à une entité  (évaluée sur l'entitée ciblée au moment de l'attache)|
+|`bientity_attach_condition`|`apoli:entity_condition`||Condition d'attache à une entité (évaluée sur l'acteur et sur la cible au moment de l'attache)|
+|`tongue_shoot_sound`|[Son mincraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_frog_tongue"`|Son joué au moment du tir du grappin|
+|`tongue_shoot_volume`|`float`|`1.0`|Volume de `tongue_shoot_sound`|
+|`tongue_shoot_pitch`|`float`|`1.0`|Ton de `tongue_shoot_sound` |
+|`tongue_size_scale`|`float`|`1.0`|Echelle visuelle de la langue |
+
+##### Example
+
+```json
+"entity_action": {
+  "type": "quoicouorigins:grapple",
+  "max_length": 16.0,                             // Blocs
+  "pull_speed": 0.4,                              // Blocs par seconde
+  "tongue_size_scale": 0.5,                       // 2x plus petite que par défaut
+  "on_detach_action": {                           // Lance un cooldown lors 
+    "type": "apoli:trigger_cooldown",
+    "power": "quoicouorigins:grapple_cooldown"
+  },
+  "block_attach_condition": {
+    "type": "apoli:in_tag",
+    "tag": "minecraft:ice",
+    "inverted": true
+  }
+}
+```

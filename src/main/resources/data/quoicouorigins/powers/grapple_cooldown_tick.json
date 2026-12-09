@@ -1,0 +1,16 @@
+{
+  "type": "apoli:action_over_time",
+  "interval": 1,
+  "condition": {
+    "type": "apoli:resource",
+    "resource": "quoicouorigins:grapple_cooldown",
+    "comparison": ">",
+    "compare_to": 0
+  },
+  "entity_action": {
+    "type": "apoli:change_resource",
+    "resource": "quoicouorigins:grapple_cooldown",
+    "change": -1
+  },
+  "hidden": true
+}
