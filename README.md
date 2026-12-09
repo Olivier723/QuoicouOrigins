@@ -28,7 +28,7 @@ La compétence pickpocket est représentée comme une `apoli:bientity_action`, l
 |`inventory_search_time`|`int`|`80`|Représente en ticks le temps mis pour rechercher une case de l'inventaire d'un autre joueur |
 |`steal_sound`|[Son minecraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_item_pickup"`|Son joué lorsque le voleur récupère un objet de l'inventaire de sa victime                                                                                             |
 |`steal_sound_volume`|`float`|`1.0f`|Volume de `steal_sound` |                                                                                                                                                                       |
-|`steal_sound_pitch`|`float`|`0.8f`|                        |
+|`steal_sound_pitch`|`float`|`0.8f`|Ton de `steal_sound`|
 
 ###### Exemple
 
