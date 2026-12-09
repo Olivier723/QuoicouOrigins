@@ -32,10 +32,9 @@ public class TongueGrappleAction {
         return new ActionFactory<>(
             QuoicouOrigins.id("grapple"),
             new SerializableData()
-                .add("pull_speed", SerializableDataTypes.FLOAT, 0.4F)
                 .add("max_length", SerializableDataTypes.FLOAT, 32.0F)
+                .add("pull_speed", SerializableDataTypes.FLOAT, 0.4F)
                 .add("on_detach_action", ApoliDataTypes.ENTITY_ACTION, null)
-                .add("cooldown_power", SerializableDataTypes.IDENTIFIER, null)
                 .add("detach_condition", ApoliDataTypes.ENTITY_CONDITION, null)
                 .add("block_detach_condition", ApoliDataTypes.BLOCK_CONDITION, null)
                 .add("entity_detach_condition", ApoliDataTypes.ENTITY_CONDITION, null)
@@ -61,22 +60,6 @@ public class TongueGrappleAction {
         if (existing != null) {
             existing.discard();
             return;
-        }
-
-        // Est-ce que le joueur peut tirer un nouveau grappin ?
-        Identifier cdId = data.get("cooldown_power");
-        if (cdId != null) {
-            for (CooldownPower cd : PowerHolderComponent.getPowers(owner, CooldownPower.class)) {
-                if (cd.getType().getIdentifier().equals(cdId)) {
-                    // TODO : Ajouter un feedback pour prévenir de l'impossiblité de tirer tant que le cooldown n'est pas écoulé
-                    if (!cd.canUse()) {
-                        if (owner instanceof PlayerEntity player) {
-                            // player.sendMessage(Text.translatable("message.quoicouorigins.grapple.cooldown"), true);
-                        }
-                        return;
-                    }
-                }
-            }
         }
 
         TongueGrappleEntity hook = new TongueGrappleEntity(world, owner,
