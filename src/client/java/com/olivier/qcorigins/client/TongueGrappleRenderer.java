@@ -10,7 +10,9 @@ import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3f;
@@ -30,6 +32,8 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
 
     private static final float WIDTH_MOUTH = 0.08F;   // demi-largeur côté joueur
     private static final float WIDTH_TIP = 0.05F;     // demi-largeur côté crochet
+    private static final double MOUTH_FORWARD = 0.28;   // distance devant le centre de la tête
+    private static final double MOUTH_DOWN = 0.12;
 
     public TongueGrappleRenderer(EntityRendererFactory.Context ctx) {
         super(ctx);
@@ -59,23 +63,34 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
 
     private static Vec3d mouthPosition(Entity owner, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
-        Vec3d eyes = owner.getLerpedPos(tickDelta).add(0, owner.getStandingEyeHeight(), 0);
 
         boolean firstPersonSelf = owner == client.player
             && client.options.getPerspective().isFirstPerson();
 
         if (firstPersonSelf) {
+            Vec3d eyes = owner.getLerpedPos(tickDelta).add(0, owner.getStandingEyeHeight(), 0);
             float pitch = owner.getPitch(tickDelta);
             float yaw = owner.getYaw(tickDelta);
             Vec3d forward = Vec3d.fromPolar(pitch, yaw);
             Vec3d up = Vec3d.fromPolar(pitch - 90.0F, yaw);   // "haut" de l'écran
-            // devant la caméra, et vers le bas de l'écran
             return eyes.add(forward.multiply(0.6)).subtract(up.multiply(0.55));
         }
 
-        // Vue externe : devant le visage, légèrement sous les yeux
-        Vec3d mouth = eyes.add(0, -0.15, 0);
-        return mouth.add(owner.getRotationVec(tickDelta).multiply(0.4));
+        // ---- Vue externe : la bouche suit la tête (yaw de tête + inclinaison) ----
+        // Hauteur des yeux selon la pose (accroupi, nage...)
+        double eyeHeight = owner.getEyeHeight(owner.getPose());
+        Vec3d eyes = owner.getLerpedPos(tickDelta).add(0, eyeHeight, 0);
+
+        float pitch = owner.getPitch(tickDelta);
+        float yaw = owner instanceof LivingEntity living
+            ? MathHelper.lerpAngleDegrees(tickDelta, living.prevHeadYaw, living.headYaw)
+            : owner.getYaw(tickDelta);
+
+        Vec3d forward = Vec3d.fromPolar(pitch, yaw);
+        Vec3d up = Vec3d.fromPolar(pitch - 90.0F, yaw);       // "haut" de la tête
+
+        // Devant le visage, sous les yeux, dans le repère de la tête
+        return eyes.add(forward.multiply(MOUTH_FORWARD)).subtract(up.multiply(MOUTH_DOWN));
     }
 
     private static final float[][] CORNERS = { {-1, -0.33f}, {1, -0.33f}, {1, 0.33f}, {-1, 0.33f} };

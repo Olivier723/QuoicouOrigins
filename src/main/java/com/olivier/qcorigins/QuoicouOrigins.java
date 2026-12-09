@@ -4,7 +4,6 @@ import com.olivier.qcorigins.entities.ModEntities;
 import com.olivier.qcorigins.grapple.TongueGrappleAction;
 import com.olivier.qcorigins.grapple.TongueGrappleNetworking;
 import com.olivier.qcorigins.pickpocket.PickpocketAction;
-import com.olivier.qcorigins.power.ModPowers;
 import com.olivier.qcorigins.screens.ModScreens;
 import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;

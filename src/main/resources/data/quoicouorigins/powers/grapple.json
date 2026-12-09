@@ -4,7 +4,7 @@
   "cooldown": 0,
   "entity_action": {
     "type": "quoicouorigins:grapple",
-    "speed": 0.4,
+    "pull_speed": 0.4,
     "max_length": 16.0,
     "tongue_size_scale": 0.5,
     "cooldown_power": "quoicouorigins:grapple_cooldown",

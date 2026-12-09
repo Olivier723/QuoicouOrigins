@@ -1,5 +1,6 @@
 {
   "power.quoicouorigins.pickpocket.name": "Pickpocket",
   "power.quoicouorigins.pickpocket.description": "Steal items from other players' inventories. Dirty little thief.",
-  "power.quoicouorigins.pickpocket.victim_inventory": "%s's pockets"
+  "power.quoicouorigins.pickpocket.victim_inventory": "%s's pockets",
+  "gui.quoicouorigins.release_grapples": "Detach stuck grapples"
 }
