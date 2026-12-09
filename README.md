@@ -26,11 +26,11 @@ La compétence pickpocket est représentée comme une `apoli:bientity_action`, l
 |:-:|:-:|:-:|-|
 |`hotbar_search_time`|`int`|`80`|Représente en ticks le temps mis pour rechercher une case de la barre d'outils d'un autre joueur |
 |`inventory_search_time`|`int`|`80`|Représente en ticks le temps mis pour rechercher une case de l'inventaire d'un autre joueur |
-|`steal_sound`|[Son mincraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_item_pickup"`|Son joué lorsque le voleur récupère un objet de l'inventaire de sa victime                                                                                             |
+|`steal_sound`|[Son minecraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_item_pickup"`|Son joué lorsque le voleur récupère un objet de l'inventaire de sa victime                                                                                             |
 |`steal_sound_volume`|`float`|`1.0f`|Volume de `steal_sound` |                                                                                                                                                                       |
 |`steal_sound_pitch`|`float`|`0.8f`|                        |
 
-###### Example
+###### Exemple
 
 ```json
 {
@@ -61,21 +61,21 @@ Il y a deux moyens d'ajouter des conditions sur l'attache du grappin :
 |:-:|:-:|:-:|-|
 |`max_length`|`float`|`32.0`|Distance maximale du grappin en blocks|
 |`pull_speed`|`float`|`0.4`|Vitesse à laquelle le grappin tracte vers la cible en blocs par seconde|
-|`on_detach_action`|`apoli:entity_action`||Action à effectuer lors du détachement du grappin|
-|`detach_condition`|`apoli:entity_condition`||Condition de détache (évaluée sur le joueur)|
-|`block_detach_condition`|`apoli:entity_condition`||Condition de détache d'un bloc (évaluée sur le bloc ciblé)|
-|`entity_detach_condition`|`apoli:block_condition`||Condition de détache d'une entité  (évaluée sur l'entitée ciblée)|
-|`bientity_detach_condition`|`apoli:entity_condition`||Condition de détache d'une entité (évaluée sur l'acteur et sur la cible)|
-|`attach_condition`|`apoli:entity_condition`||Condition d'attache à une cible (évaluée sur le joueur au moment de l'attache)|
-|`block_attach_condition`|`apoli:entity_condition`||Condition d'attache à un bloc (évaluée sur le bloc ciblé au moment de l'attache)|
-|`entity_attach_condition`|`apoli:block_condition`||Condition d'attache à une entité  (évaluée sur l'entitée ciblée au moment de l'attache)|
-|`bientity_attach_condition`|`apoli:entity_condition`||Condition d'attache à une entité (évaluée sur l'acteur et sur la cible au moment de l'attache)|
-|`tongue_shoot_sound`|[Son mincraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_frog_tongue"`|Son joué au moment du tir du grappin|
+|`on_detach_action`|`apoli:entity_action`|*Optionel*|Action à effectuer lors du détachement du grappin|
+|`detach_condition`|`apoli:entity_condition`|*Optionel*|Condition de détache (évaluée sur le joueur)|
+|`block_detach_condition`|`apoli:entity_condition`|*Optionel*|Condition de détache d'un bloc (évaluée sur le bloc ciblé)|
+|`entity_detach_condition`|`apoli:block_condition`|*Optionel*|Condition de détache d'une entité  (évaluée sur l'entitée ciblée)|
+|`bientity_detach_condition`|`apoli:entity_condition`|*Optionel*|Condition de détache d'une entité (évaluée sur l'acteur et sur la cible)|
+|`attach_condition`|`apoli:entity_condition`|*Optionel*|Condition d'attache à une cible (évaluée sur le joueur au moment de l'attache)|
+|`block_attach_condition`|`apoli:entity_condition`|*Optionel*|Condition d'attache à un bloc (évaluée sur le bloc ciblé au moment de l'attache)|
+|`entity_attach_condition`|`apoli:block_condition`|*Optionel*|Condition d'attache à une entité  (évaluée sur l'entitée ciblée au moment de l'attache)|
+|`bientity_attach_condition`|`apoli:entity_condition`|*Optionel*|Condition d'attache à une entité (évaluée sur l'acteur et sur la cible au moment de l'attache)|
+|`tongue_shoot_sound`|[Son minecraft](https://minecraft.wiki/w/Sounds.json#Sound_events)|`"minecraft:entity_frog_tongue"`|Son joué au moment du tir du grappin|
 |`tongue_shoot_volume`|`float`|`1.0`|Volume de `tongue_shoot_sound`|
 |`tongue_shoot_pitch`|`float`|`1.0`|Ton de `tongue_shoot_sound` |
 |`tongue_size_scale`|`float`|`1.0`|Echelle visuelle de la langue |
 
-##### Example
+##### Exemple
 
 ```json
 "entity_action": {
