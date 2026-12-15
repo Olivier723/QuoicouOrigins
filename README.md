@@ -61,6 +61,8 @@ Il y a deux moyens d'ajouter des conditions sur l'attache du grappin :
 |:-:|:-:|:-:|-|
 |`max_length`|`float`|`32.0`|Distance maximale du grappin en blocks|
 |`pull_speed`|`float`|`0.4`|Vitesse à laquelle le grappin tracte vers la cible en blocs par seconde|
+|`max_pull_speed`|`float`|`1.5F`|Vitesse maximale à laquelle le joueur peut être attiré vers la cible en blocs par seconde|
+|`stop_tolerance`|`float`|`1.5F`|Distance à partir de laquelle le joueur est considéré comme collé à la cible |
 |`on_detach_action`|`apoli:entity_action`|*Optionel*|Action à effectuer lors du détachement du grappin|
 |`detach_condition`|`apoli:entity_condition`|*Optionel*|Condition de détache (évaluée sur le joueur)|
 |`block_detach_condition`|`apoli:entity_condition`|*Optionel*|Condition de détache d'un bloc (évaluée sur le bloc ciblé)|

@@ -1,8 +1,7 @@
 package com.olivier.qcorigins.grapple;
 
-import com.olivier.qcorigins.QuoicouOrigins;
+import com.olivier.qcorigins.compat.PehkuiServerCompat;
 import com.olivier.qcorigins.entities.ModEntities;
-import net.minecraft.advancement.criterion.EnchantedItemCriterion;
 import net.minecraft.block.pattern.CachedBlockPosition;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -44,27 +43,46 @@ public class TongueGrappleEntity extends ProjectileEntity {
 
     private static final float LAUNCH_SPEED = 2.5f;
     private static final int MAX_FLIGHT_TICKS = 40;      // 2 s de vol maximum
-    private static final double STOP_DISTANCE = 1.5;     // le joueur "colle" en dessous de cette distance
-    private static final double MAX_PULL_SPEED = 1.5;    // vitesse maximale du joueur tiré
+    private static final double STOP_DISTANCE = 0.75;     // le joueur "colle" en dessous de cette distance
     private static final double OBSTRUCTION_MARGIN = 0.15;   // marge devant le point d'accroche
 
+
     private Vec3d localOffset = Vec3d.ZERO;   // point d'impact relatif à l'entité touchée (serveur)
-    private float maxLength = 32f;
-    private float pullSpeed = 0.4f;
+    private float maxLength;
+    private float pullSpeed;
+    private float maxPullSpeed;
+    private float stopTolerance;
     private int flightTicks;
-    private float sizeScale;
 
     private Consumer<Entity> onDetach;   // serveur uniquement, non sauvegardé
+    private BlockPos attachedBlock;   // serveur uniquement
+
     private Predicate<Entity> ownerDetach;
     private Predicate<CachedBlockPosition> blockDetach;
     private Predicate<Entity> targetDetach;
     private Predicate<Pair<Entity, Entity>> bientityDetach;
-    private BlockPos attachedBlock;   // serveur uniquement
+
+    public void setDetachConditions(Predicate<Entity> owner, Predicate<CachedBlockPosition> block,
+                                    Predicate<Entity> target, Predicate<Pair<Entity, Entity>> bientity) {
+        this.ownerDetach = owner;
+        this.blockDetach = block;
+        this.targetDetach = target;
+        this.bientityDetach = bientity;
+    }
 
     private Predicate<Entity> ownerAttach;
     private Predicate<CachedBlockPosition> blockAttach;
     private Predicate<Entity> targetAttach;
     private Predicate<Pair<Entity, Entity>> bientityAttach;
+
+    public void setAttachConditions(Predicate<Entity> owner, Predicate<CachedBlockPosition> block,
+                                    Predicate<Entity> target, Predicate<Pair<Entity, Entity>> bientity) {
+        this.ownerAttach = owner;
+        this.blockAttach = block;
+        this.targetAttach = target;
+        this.bientityAttach = bientity;
+    }
+
 
     public TongueGrappleEntity(EntityType<? extends TongueGrappleEntity> type, World world) {
         super(type, world);
@@ -72,16 +90,17 @@ public class TongueGrappleEntity extends ProjectileEntity {
     }
 
     // Constructeur de tir (serveur)
-    public TongueGrappleEntity(World world, LivingEntity owner, float pullSpeed, float maxLength) {
+    public TongueGrappleEntity(World world, LivingEntity owner, float pullSpeed, float maxPullSpeed, float maxLength, float stopTolerance) {
         this(ModEntities.GRAPPLE_HOOK, world);
         this.pullSpeed = pullSpeed;
+        this.maxPullSpeed = maxPullSpeed;
         this.maxLength = maxLength;
-        this.sizeScale = sizeScale;
+        this.stopTolerance = stopTolerance;
         this.setOwner(owner);
 
         Vec3d look = owner.getRotationVec(1.0F);
         this.setPosition(owner.getEyePos().add(look.multiply(0.5)));
-        this.setVelocity(look.x, look.y, look.z, LAUNCH_SPEED, 0.0F);
+        this.setVelocity(look.normalize().multiply(LAUNCH_SPEED));
 
     }
 
@@ -143,18 +162,18 @@ public class TongueGrappleEntity extends ProjectileEntity {
                 this.setPosition(this.getPos().add(this.getVelocity()));
             }
             case STUCK_BLOCK -> {
-                if (server) {
-                    if (isObstructed(owner) || shouldDetach(owner)) { this.discard(); return; }
-                    pullOwner(owner);
-                }
+                if (!server) return;
+
+                if (isObstructed(owner) || shouldDetach(owner)) { this.discard(); return; }
+                pullOwner(owner);
             }
             case STUCK_ENTITY -> {
                 if (!server) return;
+
                 Entity target = getAttachedEntity();
                 if (target == null || !target.isAlive()) { this.discard(); return; }
 
-                Vec3d anchor = anchorPoint(target);
-                this.setPosition(anchor);
+                this.setPosition(this.anchorPoint(target));
 
                 if (isObstructed(owner) || shouldDetach(owner)) { this.discard(); return; }
                 pullOwner(owner);
@@ -163,21 +182,25 @@ public class TongueGrappleEntity extends ProjectileEntity {
     }
 
     private void pullOwner(Entity owner) {
+        float motionScale = Math.max(PehkuiServerCompat.motionScale(owner), 0.01f); // éviter les problèmes avec le changement de taille Pehkui
+
         Vec3d center = owner.getPos().add(0, owner.getHeight() / 2.0, 0);
         Vec3d toHook = this.getPos().subtract(center);
-        double dist = toHook.length();
+        double distance = toHook.length();
 
-        if (dist <= STOP_DISTANCE) {
-            owner.setVelocity(Vec3d.ZERO);   // collé au point d'accroche
+        Vec3d real;                                   // vitesse réelle voulue, en blocs/tick
+        if (distance <= this.stopTolerance) {
+            real = Vec3d.ZERO;
         } else {
-            Vec3d v = owner.getVelocity().add(toHook.normalize().multiply(pullSpeed));
-            if (v.length() > MAX_PULL_SPEED) v = v.normalize().multiply(MAX_PULL_SPEED);
-            owner.setVelocity(v);
+            real = owner.getVelocity().multiply(motionScale)   // vitesse actuelle en blocs réels
+                .add(toHook.normalize().multiply(pullSpeed));
+            if (real.length() > this.maxPullSpeed) real = real.normalize().multiply(this.maxPullSpeed);
         }
+
+        owner.setVelocity(real.multiply(1.0 / motionScale));   // Pehkui la remultipliera par ms
         owner.velocityModified = true;
         owner.fallDistance = 0;
 
-        // Le client contrôle la position du joueur : on envoie la vitesse explicitement
         if (owner instanceof ServerPlayerEntity player) {
             player.networkHandler.sendPacket(new EntityVelocityUpdateS2CPacket(player));
         }
@@ -205,24 +228,27 @@ public class TongueGrappleEntity extends ProjectileEntity {
     protected void onEntityHit(EntityHitResult hit) {
         super.onEntityHit(hit);
 
+        Entity owner = this.getOwner();
+        Entity target = hit.getEntity();
+
         // Test si l'entité touchée répond aux prédicats du champ entity_attach_condition
-        // S'il n'y a pas de conditions, le grappin peut s'attacher à toutes les entitées
-        if (targetAttach != null && !targetAttach.test(hit.getEntity())) {
+        // S'il n'y a pas de conditions, le grappin peut s'attacher à toutes les entités
+        boolean bientityTest = bientityAttach != null && !bientityAttach.test(new Pair<>(owner, target));
+        boolean targetTest = targetAttach != null && !targetAttach.test(target);
+        boolean ownerTest = ownerAttach != null && !ownerAttach.test(owner);
+        if (ownerTest || targetTest || bientityTest) {
             this.discard();
             return;
         }
 
-        Entity target = hit.getEntity();
-
         Vec3d impact = computeImpactPoint(target);
         Vec3d worldOffset = impact.subtract(target.getPos());
         this.localOffset = worldOffset.rotateY(bodyYawRad(target));   // monde -> repère de la cible
-        QuoicouOrigins.LOGGER.info("[Grapple] offset = {}", localOffset);
 
         this.dataTracker.set(TARGET_ID, target.getId());
         this.setPosition(impact);
         this.setVelocity(Vec3d.ZERO);
-        setState(State.STUCK_ENTITY);
+        this.setState(State.STUCK_ENTITY);
     }
 
     /** Point où la trajectoire du crochet entre dans la boîte de la cible. */
@@ -268,35 +294,15 @@ public class TongueGrappleEntity extends ProjectileEntity {
         super.remove(reason);
     }
 
-    public void setDetachConditions(Predicate<Entity> owner, Predicate<CachedBlockPosition> block,
-                                    Predicate<Entity> target, Predicate<Pair<Entity, Entity>> bientity) {
-        this.ownerDetach = owner;
-        this.blockDetach = block;
-        this.targetDetach = target;
-        this.bientityDetach = bientity;
-    }
-
-    public void setAttachConditions(Predicate<Entity> owner, Predicate<CachedBlockPosition> block,
-                                    Predicate<Entity> target, Predicate<Pair<Entity, Entity>> bientity) {
-        this.ownerAttach = owner;
-        this.blockAttach = block;
-        this.targetAttach = target;
-        this.bientityAttach = bientity;
-    }
-
-
 
     private boolean shouldDetach(Entity owner) {
         if (ownerDetach != null && ownerDetach.test(owner)) return true;
 
         if (getState() == State.STUCK_BLOCK && attachedBlock != null) {
-            // Bloc cassé : on détache toujours
-            QuoicouOrigins.LOGGER.debug("[shouldDetach] Target block : {}", this.getWorld().getBlockState(attachedBlock));
             if (this.getWorld().getBlockState(attachedBlock).isAir()) return true;
-            if (blockDetach != null
-                && blockDetach.test(new CachedBlockPosition(this.getWorld(), attachedBlock, true))) {
-                return true;
-            }
+
+            CachedBlockPosition blockPosition = new CachedBlockPosition(this.getWorld(), attachedBlock, true);
+            if (blockDetach != null && blockDetach.test(blockPosition)) return true;
         }
 
         if (getState() == State.STUCK_ENTITY) {
@@ -315,10 +321,11 @@ public class TongueGrappleEntity extends ProjectileEntity {
         Vec3d end = this.getPos();
         Vec3d dir = end.subtract(start);
         double len = dir.length();
-        if (len <= OBSTRUCTION_MARGIN * 2) return false;
+        float playerScale = owner.getHeight() / owner.getType().getHeight();
+        if (len <= OBSTRUCTION_MARGIN * 2 * playerScale) return false;
 
         // On s'arrête juste avant le crochet, pour ignorer le bloc dans lequel il est planté
-        Vec3d safeEnd = end.subtract(dir.normalize().multiply(OBSTRUCTION_MARGIN));
+        Vec3d safeEnd = end.subtract(dir.normalize().multiply(OBSTRUCTION_MARGIN * playerScale));
 
         BlockHitResult result = this.getWorld().raycast(new RaycastContext(
             start, safeEnd,

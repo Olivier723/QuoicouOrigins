@@ -2,28 +2,21 @@ package com.olivier.qcorigins.grapple;
 
 import com.olivier.qcorigins.QuoicouOrigins;
 import com.olivier.qcorigins.entities.ModEntities;
-import com.olivier.qcorigins.grapple.TongueGrappleEntity;
-import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.data.ApoliDataTypes;
-import io.github.apace100.apoli.power.CooldownPower;
 import io.github.apace100.apoli.power.factory.action.ActionFactory;
 import io.github.apace100.calio.data.SerializableData;
 import io.github.apace100.calio.data.SerializableDataTypes;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import org.jetbrains.annotations.NotNull;
 
-import java.rmi.registry.Registry;
 import java.util.List;
 
 public class TongueGrappleAction {
@@ -34,6 +27,8 @@ public class TongueGrappleAction {
             new SerializableData()
                 .add("max_length", SerializableDataTypes.FLOAT, 32.0F)
                 .add("pull_speed", SerializableDataTypes.FLOAT, 0.4F)
+                .add("max_pull_speed", SerializableDataTypes.FLOAT, 1.5F)
+                .add("stop_tolerance", SerializableDataTypes.FLOAT, 1.5F)
                 .add("on_detach_action", ApoliDataTypes.ENTITY_ACTION, null)
                 .add("detach_condition", ApoliDataTypes.ENTITY_CONDITION, null)
                 .add("block_detach_condition", ApoliDataTypes.BLOCK_CONDITION, null)
@@ -63,7 +58,9 @@ public class TongueGrappleAction {
         }
 
         TongueGrappleEntity hook = new TongueGrappleEntity(world, owner,
-            data.getFloat("pull_speed"), data.getFloat("max_length"));
+            data.getFloat("pull_speed"), data.getFloat("max_pull_speed"), data.getFloat("max_length"),
+            data.getFloat("stop_tolerance")
+        );
         hook.setOnDetach(data.get("on_detach_action"));
         hook.setDetachConditions(
             data.get("detach_condition"),

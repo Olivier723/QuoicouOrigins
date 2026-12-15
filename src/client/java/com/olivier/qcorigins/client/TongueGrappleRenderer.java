@@ -1,5 +1,6 @@
 package com.olivier.qcorigins.client;
 
+import com.olivier.qcorigins.compat.PehkuiServerCompat;
 import com.olivier.qcorigins.grapple.TongueGrappleEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
@@ -13,17 +14,12 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
+import virtuoel.pehkui.api.ScaleTypes;
+import virtuoel.pehkui.util.ScaleUtils;
+
 
 public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
-
-    // Texture provisoire (celle du flotteur de pêche). Remplace-la par la tienne :
-    // assets/<mod_id>/textures/entity/tongue_hook.png
-    private static final Identifier TEXTURE = new Identifier("textures/entity/fishing_hook.png");
-    private static final RenderLayer LAYER = RenderLayer.getEntityCutout(TEXTURE);
 
     // Texture provisoire (un aplat rose vanilla). Remplace-la par la tienne :
     // assets/<mod_id>/textures/entity/tongue.png (16x16 suffit)
@@ -39,16 +35,19 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
         super(ctx);
     }
 
+
     @Override
     public void render(TongueGrappleEntity hook, float yaw, float tickDelta, MatrixStack matrices,
                        VertexConsumerProvider buffers, int light) {
         Entity owner = hook.getOwner();
         if (owner == null) return;
 
-        // ---- 1. Le crochet : un sprite face à la caméra ----
+        // Annule l'échelle que Pehkui applique au crochet (héritée du joueur)
+        float w = Math.max(ScaleTypes.MODEL_WIDTH.getScaleData(hook).getScale(tickDelta), 0.01f);
+        float h = Math.max(ScaleTypes.MODEL_HEIGHT.getScaleData(hook).getScale(tickDelta), 0.01f);
+        matrices.push();
+        matrices.scale(1f / w, 1f / h, 1f / w);
 
-
-        // ---- 2. La corde : de la bouche du joueur jusqu'au crochet ----
         Vec3d hookPos = hook.getLerpedPos(tickDelta);
         Vec3d start = mouthPosition(owner, tickDelta);
         Vec3d delta = start.subtract(hookPos);   // la matrice est déjà centrée sur le crochet
@@ -57,23 +56,27 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
         if (length < 0.001F) return;
 
         VertexConsumer tongue = buffers.getBuffer(TONGUE_LAYER);
-        drawTongue(matrices.peek(), tongue, delta, WIDTH_TIP, WIDTH_MOUTH, light, hook.getSizeScale());
+        float playerScale = PehkuiServerCompat.entityScale(owner, tickDelta);
+        drawTongue(matrices.peek(), tongue, delta, WIDTH_TIP, WIDTH_MOUTH, light, hook.getSizeScale() * playerScale);
+        matrices.pop();
         super.render(hook, yaw, tickDelta, matrices, buffers, light);
     }
+
 
     private static Vec3d mouthPosition(Entity owner, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
 
+        float playerScale = PehkuiServerCompat.entityScale(owner, tickDelta);
         boolean firstPersonSelf = owner == client.player
             && client.options.getPerspective().isFirstPerson();
 
         if (firstPersonSelf) {
-            Vec3d eyes = owner.getLerpedPos(tickDelta).add(0, owner.getStandingEyeHeight(), 0);
+            Vec3d eyes = owner.getLerpedPos(tickDelta).add(0, owner.getEyeHeight(owner.getPose()), 0);
             float pitch = owner.getPitch(tickDelta);
             float yaw = owner.getYaw(tickDelta);
             Vec3d forward = Vec3d.fromPolar(pitch, yaw);
             Vec3d up = Vec3d.fromPolar(pitch - 90.0F, yaw);   // "haut" de l'écran
-            return eyes.add(forward.multiply(0.6)).subtract(up.multiply(0.55));
+            return eyes.add(forward.multiply(0.6 * playerScale)).subtract(up.multiply(0.55 * playerScale));
         }
 
         // ---- Vue externe : la bouche suit la tête (yaw de tête + inclinaison) ----
@@ -90,7 +93,7 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
         Vec3d up = Vec3d.fromPolar(pitch - 90.0F, yaw);       // "haut" de la tête
 
         // Devant le visage, sous les yeux, dans le repère de la tête
-        return eyes.add(forward.multiply(MOUTH_FORWARD)).subtract(up.multiply(MOUTH_DOWN));
+        return eyes.add(forward.multiply(MOUTH_FORWARD * playerScale)).subtract(up.multiply(MOUTH_DOWN * playerScale));
     }
 
     private static final float[][] CORNERS = { {-1, -0.33f}, {1, -0.33f}, {1, 0.33f}, {-1, 0.33f} };
@@ -154,6 +157,7 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
 
     @Override
     public Identifier getTexture(TongueGrappleEntity entity) {
-        return TEXTURE;
+        return TONGUE_TEXTURE;
     }
+
 }

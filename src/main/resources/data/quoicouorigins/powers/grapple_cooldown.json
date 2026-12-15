@@ -3,5 +3,14 @@
   "min": 0,
   "max": 100,
   "start_value": 0,
-  "hud_render": { "should_render": true, "bar_index": 3 }
+  "hud_render": {
+    "should_render": true,
+    "bar_index": 3,
+    "condition": {
+      "type": "apoli:resource",
+      "resource": "quoicouorigins:grapple_cooldown",
+      "comparison": ">",
+      "compare_to": 0
+    }
+  }
 }

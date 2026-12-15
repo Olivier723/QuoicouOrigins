@@ -92,6 +92,10 @@ dependencies {
 
 	// Origins
 	modImplementation "com.github.apace100:origins-fabric:${project.origins_version}"
+
+	modImplementation "maven.modrinth:pehkui:${pehkui_version}"
+	modImplementation "com.github.Virtuoel:KanosConfig:${kanos_version}"
+
 }
 
 processResources {
