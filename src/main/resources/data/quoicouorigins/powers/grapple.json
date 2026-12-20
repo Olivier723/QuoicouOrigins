@@ -13,6 +13,7 @@
     "pull_speed": 0.4,
     "max_length": 16.0,
     "tongue_size_scale": 0.5,
+    "stop_tolerance": 1.5,
     "on_detach_action": {
       "type": "apoli:change_resource",
       "resource": "quoicouorigins:grapple_cooldown",

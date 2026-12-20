@@ -3,6 +3,7 @@ package com.olivier.qcorigins.grapple;
 import com.olivier.qcorigins.QuoicouOrigins;
 import com.olivier.qcorigins.entities.ModEntities;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -24,22 +25,40 @@ public class TongueGrappleNetworking {
 
     public static void register() {
         ServerPlayNetworking.registerGlobalReceiver(RELEASE_ID,
-            (server, player, handler, buf, responseSender) ->
-                server.execute(() -> releaseGrapples(player)));
+            (server, player, handler, buf, responseSender) -> {
+                if (buf.readableBytes() < 16) {
+                    QuoicouOrigins.LOGGER.warn("[TongueGrappleNetworking.register] Received empty buffer for {}", RELEASE_ID);
+                    return;
+                }
+                UUID tongueOwner = buf.readUuid();
+                server.execute(() -> releaseGrapples(player, tongueOwner));
+            });
         ServerPlayNetworking.registerGlobalReceiver(HAND_HIT_ID,
-            (server, player, handler, buf, responseSender) ->
-                server.execute(() -> onHandHit(player)));
+            (server, player, handler, buf, responseSender) -> {
+                if (buf.readableBytes() < 16) {
+                    QuoicouOrigins.LOGGER.warn("[TongueGrappleNetworking.register] Received empty buffer for {}", HAND_HIT_ID);
+                    return;
+                }
+                UUID tongueOwner = buf.readUuid();
+                server.execute(() -> onHandHit(player, tongueOwner));
+            });
     }
 
-    private static void releaseGrapples(ServerPlayerEntity player) {
+    private static void releaseGrapples(ServerPlayerEntity player, UUID tongueOwner) {
         ServerWorld world = player.getServerWorld();
         Box box = player.getBoundingBox().expand(128);
 
         List<TongueGrappleEntity> hooks = world.getEntitiesByType(ModEntities.GRAPPLE_HOOK, box,
-            h -> h.isAlive()
-                && h.getState() == TongueGrappleEntity.State.STUCK_ENTITY
-                && h.getAttachedEntity() != null
-                && h.getAttachedEntity().getUuid().equals(player.getUuid()));
+            hook -> {
+                if (!hook.isAlive()
+                    || hook.getState() != TongueGrappleEntity.State.STUCK_ENTITY
+                    || hook.getAttachedEntity() == null
+                    || !hook.getAttachedEntity().getUuid().equals(player.getUuid())) return false;
+
+                Entity owner = hook.getOwner();
+                assert owner != null;
+                return owner.getUuid().equals(tongueOwner);
+            });
 
         for (TongueGrappleEntity hook : hooks) {
             hook.discard();   // remove() déclenche on_detach_action chez le tireur
@@ -51,16 +70,21 @@ public class TongueGrappleNetworking {
         }
     }
 
-    private static void onHandHit(ServerPlayerEntity player) {
+    private static void onHandHit(ServerPlayerEntity player, UUID tongueOwner) {
         ServerWorld world = player.getServerWorld();
 
         // Grappin accroché au joueur qui frappe les mains
         List<TongueGrappleEntity> hooks = world.getEntitiesByType(ModEntities.GRAPPLE_HOOK,
             player.getBoundingBox().expand(128),
-            h -> h.isAlive()
-                && h.getState() == TongueGrappleEntity.State.STUCK_ENTITY
-                && h.getAttachedEntity() != null
-                && h.getAttachedEntity().getUuid().equals(player.getUuid()));
+            h -> {
+                if (!h.isAlive()
+                    || h.getState() != TongueGrappleEntity.State.STUCK_ENTITY
+                    || h.getAttachedEntity() == null
+                    || !h.getAttachedEntity().getUuid().equals(player.getUuid())) return false;
+                Entity owner = h.getOwner();
+                assert owner != null;
+                return owner.getUuid().equals(tongueOwner);
+            });
         if (hooks.isEmpty()) return;
 
         // Limite de cadence (clé : le joueur qui frappe)
@@ -71,10 +95,10 @@ public class TongueGrappleNetworking {
 
         // Les dégâts vont au tireur de chaque grappin
         for (TongueGrappleEntity hook : hooks) {
-            if (!(hook.getOwner() instanceof LivingEntity tongueOwner) || !tongueOwner.isAlive()) continue;
+            if (!(hook.getOwner() instanceof LivingEntity tongueOwnerEntity) || !tongueOwnerEntity.isAlive()) continue;
 
-            tongueOwner.timeUntilRegen = 0;   // ignore l'invulnérabilité entre deux coups
-            tongueOwner.damage(world.getDamageSources().playerAttack(player), 1.0f);   // 1 PV = un demi-cœur
+            tongueOwnerEntity.timeUntilRegen = 0;   // ignore l'invulnérabilité entre deux coups
+            tongueOwnerEntity.damage(world.getDamageSources().playerAttack(player), 1.0f);   // 1 PV = un demi-cœur
         }
     }
 }

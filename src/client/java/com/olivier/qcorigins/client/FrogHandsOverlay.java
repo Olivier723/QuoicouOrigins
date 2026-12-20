@@ -15,44 +15,53 @@ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.SwordItem;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 public class FrogHandsOverlay {
 
     private static final Identifier TEX = new Identifier(QuoicouOrigins.MOD_ID, "textures/gui/frog_hand.png");
-
-    // Taille affichée, en unités GUI (grandit avec l'échelle de l'interface)
-    private static final int HAND_SIZE = 24;
-    private static final float HIT_RADIUS = HAND_SIZE * 0.5f;
-
-    private static final int COUNT = 4;
-    private static final float MIN_SLASH_SPEED = 5f;  // px par frame pour qu'un geste compte comme coup
-    private static final float MIN_FLING_SPEED = 4f;  // vitesse minimale pour "jeter" une main
-    private static final float EDGE_MARGIN = 8f;      // une main si près du bord est évacuée
-
-    // Zone du dessin dans le PNG
     private static final int TEX_U = 0;        // position du dessin dans le fichier
     private static final int TEX_V = 0;
     private static final int REGION_W = 24;    // taille du dessin
     private static final int REGION_H = 24;
 
+    private static final int HAND_COUNT = 4;
+    private static final float MIN_SLASH_SPEED = 5f;  // px par frame pour qu'un geste compte comme coup
+    private static final float MIN_FLING_SPEED = 4f;  // vitesse minimale pour "jeter" une main
+    private static final float EDGE_MARGIN = 8f;      // une main si près du bord est évacuée
+
     // Taille totale du fichier PNG
     private static final int FILE_W = 256;
     private static final int FILE_H = 256;
 
-    private static final int HITS_TO_KILL = 2;
-    private static final float HIT_COOLDOWN = 30f;
+    private static final int[][] COLORS = {
+        { 86, 171,  93},
+        { 80, 115,  81},
+        { 81,  76,  57},
+        {109, 198, 155},
+        {192, 199, 118},
+        { 49, 152,  52},
+        {172, 165, 126},
+        { 31,  71,  29}
+    };
 
+    /**
+     * Classe représentant les mains de grenouilles qui apparaissent sur l'écran
+     */
     private static class Hand {
+        // Taille affichée, en unités GUI (grandit avec l'échelle de l'interface)
+        static final int HAND_SIZE = 24;
+        static final float HIT_RADIUS = HAND_SIZE * 0.5f;
+        static final int HITS_TO_KILL = 2;
+        static final float HIT_COOLDOWN = 30f;
+
         float x, y, vx, vy, angle, spin, alpha = 1f;
         float grabDx, grabDy;
         boolean grabbed, flying, slashed;
@@ -60,48 +69,49 @@ public class FrogHandsOverlay {
         float hitCooldown;
         float shake;
 
+        float r, g ,b;
+
+        UUID owner;
+
         float cx() { return x + HAND_SIZE / 2f; }
         float cy() { return y + HAND_SIZE / 2f; }
     }
 
-    private final MinecraftClient client;
-    private final int screenW, screenH;
-    private final List<Hand> hands = new ArrayList<>();
-    private final Random rng = new Random();
-
-    private boolean released;
-    private boolean firstFrame = true;
-    private float lastMx, lastMy;
-    private long lastNanos = System.nanoTime();
-    private int frame;
-
+    /**
+     * Classe Record utilisée pour garder les points utilisés dans le dessin de la trainée de l'épée
+     */
     private record TrailPoint(float x, float y, long lifeTime) {
         static final long LIFETIME = 300 * 1_000_000;
         static final float MAX_WIDTH = 5f;
         private static final int MAX_POINTS = 64;
     }
 
+
+    private final MinecraftClient client;
+    private final int screenW, screenH;
+    private final List<Hand> hands = new ArrayList<>();
+    private final Random rng = new Random();
+    private final Set<UUID> knownOwners = new HashSet<>();
     private final List<TrailPoint> trail = new ArrayList<>(TrailPoint.MAX_POINTS);
+    private final Map<UUID, int[]> ownerColors = new HashMap<>();
+    private final int left, top;
+
+
+    private boolean firstFrame = true;
+    private float lastMx, lastMy;
+    private long lastNanos = System.nanoTime();
+    private int frame;
 
 
     private FrogHandsOverlay(MinecraftClient client, int w, int h) {
         this.client = client;
         this.screenW = w;
         this.screenH = h;
-
-        // Apparition aléatoire sur la zone de l'inventaire
-        int left = (w - 176) / 2, top = (h - 166) / 2;
-        int maxX = Math.max(1, 176 - HAND_SIZE);
-        int maxY = Math.max(1, 166 - HAND_SIZE);
-
-        for (int i = 0; i < COUNT; i++) {
-            Hand hand = new Hand();
-            hand.x = left + rng.nextInt(maxX);
-            hand.y = top + rng.nextInt(maxY);
-            hand.angle = rng.nextFloat() * 60f - 30f;
-            hands.add(hand);
-        }
+        this.left = (w - 176) / 2;
+        this.top = (h - 166) / 2;
+        for (UUID owner : hookOwners(client)) spawnHands(owner);
     }
+
 
     // ---------- Enregistrement ----------
     public static void register() {
@@ -111,6 +121,7 @@ public class FrogHandsOverlay {
 
             FrogHandsOverlay overlay = new FrogHandsOverlay(client, w, h);
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> overlay.render(ctx, mx, my));
+
             // Un clic sur une main ne doit pas atteindre l'inventaire
             ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> !overlay.onClick(mx, my, button));
         });
@@ -129,7 +140,7 @@ public class FrogHandsOverlay {
         for (int i = hands.size() - 1; i >= 0; i--) {     // la plus haute d'abord
             Hand h = hands.get(i);
             if (h.slashed || h.flying) continue;
-            if (Math.hypot(mx - h.cx(), my - h.cy()) <= HIT_RADIUS) {
+            if (Math.hypot(mx - h.cx(), my - h.cy()) <= Hand.HIT_RADIUS) {
                 h.grabbed = true;
                 h.grabDx = (float) mx - h.cx();
                 h.grabDy = (float) my - h.cy();
@@ -143,8 +154,6 @@ public class FrogHandsOverlay {
 
     // ---------- Mise à jour + rendu ----------
     private void render(DrawContext ctx, int mx, int my) {
-        if (released) return;
-
         long now = System.nanoTime();
         float dt = Math.min((now - lastNanos) / 1e9f, 0.05f) * 60f;   // 1.0 = une frame à 60 FPS
         lastNanos = now;
@@ -156,11 +165,18 @@ public class FrogHandsOverlay {
             firstFrame = false;
         }
 
-        // Le tireur s'est détaché de lui-même : les mains disparaissent
-        if (++frame % 10 == 0 && !isHooked(client)) {
-            hands.clear();
-            released = true;
-            return;
+        // Un joueur c'est détaché
+        if (++frame % 10 == 0) {
+            Set<UUID> current = hookOwners(client);
+
+            // Tireur détaché de lui-même : ses mains disparaissent
+            hands.removeIf(h -> !current.contains(h.owner));
+            knownOwners.retainAll(current);
+
+            // Nouveau tireur accroché pendant que l'inventaire est ouvert
+            for (UUID owner : current) {
+                if (!knownOwners.contains(owner)) spawnHands(owner);
+            }
         }
 
         boolean down = GLFW.glfwGetMouseButton(client.getWindow().getHandle(),
@@ -188,7 +204,10 @@ public class FrogHandsOverlay {
             if (h.slashed) {                               // animation de coupe
                 h.alpha -= 0.07f * dt;
                 h.y += 1.5f * dt;
-                if (h.alpha <= 0) it.remove();
+                if (h.alpha <= 0) {
+                    it.remove();
+                    onHandRemoved(h.owner);
+                }
                 continue;
             }
 
@@ -196,16 +215,18 @@ public class FrogHandsOverlay {
             if (h.hitCooldown > 0) h.hitCooldown -= dt;
             if (h.shake > 0) h.shake = Math.max(0, h.shake - 0.05f * dt);
 
-// Coup d'épée : le segment parcouru par le curseur touche la main
+            // Coup d'épée : le segment parcouru par le curseur touche la main
             if (holdingSword && speed >= MIN_SLASH_SPEED && h.hitCooldown <= 0
-                && segmentDistance(h.cx(), h.cy(), lastMx, lastMy, mx, my) <= HIT_RADIUS) {
+                && segmentDistance(h.cx(), h.cy(), lastMx, lastMy, mx, my) <= Hand.HIT_RADIUS) {
                 h.hits++;
-                h.hitCooldown = HIT_COOLDOWN;
-                ClientPlayNetworking.send(TongueGrappleNetworking.HAND_HIT_ID, PacketByteBufs.empty());
+                h.hitCooldown = Hand.HIT_COOLDOWN;
+                PacketByteBuf hit = PacketByteBufs.create();
+                hit.writeUuid(h.owner);
+                ClientPlayNetworking.send(TongueGrappleNetworking.HAND_HIT_ID, hit);
                 client.getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f));
 
-                if (h.hits >= HITS_TO_KILL) {
+                if (h.hits >= Hand.HITS_TO_KILL) {
                     h.slashed = true;
                     h.grabbed = false;
                     h.flying = false;
@@ -216,8 +237,8 @@ public class FrogHandsOverlay {
 
             if (h.grabbed) {
                 if (down) {
-                    h.x = mx - h.grabDx - HAND_SIZE / 2f;
-                    h.y = my - h.grabDy - HAND_SIZE / 2f;
+                    h.x = mx - h.grabDx - Hand.HAND_SIZE / 2f;
+                    h.y = my - h.grabDy - Hand.HAND_SIZE / 2f;
                 } else {                                   // relâchée
                     h.grabbed = false;
                     if (speed >= MIN_FLING_SPEED) {        // lancée : elle continue sa course
@@ -239,6 +260,7 @@ public class FrogHandsOverlay {
                 client.getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.ENTITY_FROG_TONGUE, 1.0f));
                 it.remove();
+                onHandRemoved(h.owner);
             }
         }
 
@@ -247,12 +269,6 @@ public class FrogHandsOverlay {
 
         draw(ctx);
         drawTrail(ctx);
-
-        // Toutes les mains ont disparu : on se décolle côté serveur
-        if (hands.isEmpty()) {
-            released = true;
-            ClientPlayNetworking.send(TongueGrappleNetworking.RELEASE_ID, PacketByteBufs.empty());
-        }
     }
 
     private void draw(DrawContext ctx) {
@@ -266,9 +282,17 @@ public class FrogHandsOverlay {
             m.scale(boost, boost, 1f);
 
             RenderSystem.enableBlend();
-            float g = h.hits > 0 ? 0.55f : 1f;
-            ctx.setShaderColor(1f, g, g, h.alpha);
-            ctx.drawTexture(TEX, -HAND_SIZE / 2, -HAND_SIZE / 2, HAND_SIZE, HAND_SIZE,
+
+            float r = h.r, g = h.g, b = h.b;
+            if (h.hits > 0) {
+                r = Math.min(1f, r * 1.1f);
+                g = g * 0.55f;
+                b = b * 0.55f;
+            }
+
+
+            ctx.setShaderColor(r, g, b, h.alpha);
+            ctx.drawTexture(TEX, -Hand.HAND_SIZE / 2, -Hand.HAND_SIZE / 2, Hand.HAND_SIZE, Hand.HAND_SIZE,
                 TEX_U, TEX_V, REGION_W, REGION_H, FILE_W, FILE_H);
             ctx.setShaderColor(1f, 1f, 1f, 1f);
 
@@ -317,13 +341,78 @@ public class FrogHandsOverlay {
         return (float) Math.hypot(px - (ax + t * abx), py - (ay + t * aby));
     }
 
-    // ---------- Détection ----------
-    static boolean isHooked(MinecraftClient client) {
-        if (client.player == null || client.world == null) return false;
+    static Set<UUID> hookOwners(MinecraftClient client) {
+        Set<UUID> owners = new HashSet<>();
+        if (client.player == null || client.world == null) return owners;
         Box box = client.player.getBoundingBox().expand(128);
-        return !client.world.getEntitiesByType(ModEntities.GRAPPLE_HOOK, box,
-            h -> h.isAlive()
-                && h.getState() == TongueGrappleEntity.State.STUCK_ENTITY
-                && h.getAttachedEntity() == client.player).isEmpty();
+        for (TongueGrappleEntity h : client.world.getEntitiesByType(ModEntities.GRAPPLE_HOOK, box,
+            e -> e.isAlive()
+                && e.getState() == TongueGrappleEntity.State.STUCK_ENTITY
+                && e.getAttachedEntity() == client.player
+                && e.getOwner() != null)) {
+            owners.add(h.getOwner().getUuid());
+        }
+        return owners;
+    }
+
+    static boolean isHooked(MinecraftClient client) {
+        return !hookOwners(client).isEmpty();
+    }
+
+    private void spawnHands(UUID owner) {
+        knownOwners.add(owner);
+        int maxX = Math.max(1, 176 - Hand.HAND_SIZE);
+        int maxY = Math.max(1, 166 - Hand.HAND_SIZE);
+
+        int[] c = colorFor(owner);
+        float r = c[0] / 255f;
+        float g = c[1] / 255f;
+        float b = c[2] / 255f;
+
+        for (int i = 0; i < HAND_COUNT; i++) {
+            Hand hand = new Hand();
+            hand.owner = owner;
+            hand.x = left + rng.nextInt(maxX);
+            hand.y = top + rng.nextInt(maxY);
+            hand.angle = rng.nextFloat() * 60f - 30f;
+            hand.r = r;
+            hand.g = g;
+            hand.b = b;
+            hands.add(hand);
+        }
+    }
+
+    private int[] colorFor(UUID owner) {
+        int[] existing = ownerColors.get(owner);
+        if (existing != null) return existing;
+
+        // Couleurs de la palette pas encore attribuées
+        List<int[]> free = new ArrayList<>();
+        for (int[] c : COLORS) {
+            if (!ownerColors.containsValue(c)) free.add(c);
+        }
+
+        int[] color;
+        if (!free.isEmpty()) {
+            color = free.get(rng.nextInt(free.size()));
+        } else {
+            color = COLORS[rng.nextInt(COLORS.length)];   // plus de 8 tireurs : doublons inévitables
+        }
+        ownerColors.put(owner, color);
+        return color;
+    }
+
+    /** Appelée juste après le retrait d'une main de la liste. */
+    private void onHandRemoved(UUID owner) {
+        boolean remaining = false;
+        for (Hand h : hands) {
+            if (h.owner.equals(owner)) { remaining = true; break; }
+        }
+        if (remaining) return;
+
+        knownOwners.remove(owner);
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeUuid(owner);
+        ClientPlayNetworking.send(TongueGrappleNetworking.RELEASE_ID, buf);
     }
 }

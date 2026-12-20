@@ -56,7 +56,7 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
         if (length < 0.001F) return;
 
         VertexConsumer tongue = buffers.getBuffer(TONGUE_LAYER);
-        float playerScale = PehkuiServerCompat.entityScale(owner, tickDelta);
+        float playerScale = entityScale(owner);
         drawTongue(matrices.peek(), tongue, delta, WIDTH_TIP, WIDTH_MOUTH, light, hook.getSizeScale() * playerScale);
         matrices.pop();
         super.render(hook, yaw, tickDelta, matrices, buffers, light);
@@ -66,7 +66,7 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
     private static Vec3d mouthPosition(Entity owner, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        float playerScale = PehkuiServerCompat.entityScale(owner, tickDelta);
+        float playerScale = entityScale(owner);
         boolean firstPersonSelf = owner == client.player
             && client.options.getPerspective().isFirstPerson();
 
@@ -160,4 +160,10 @@ public class TongueGrappleRenderer extends EntityRenderer<TongueGrappleEntity> {
         return TONGUE_TEXTURE;
     }
 
+
+    private static float entityScale(Entity e) {
+        float base = ScaleTypes.BASE.getScaleData(e).getScale();
+        float height = ScaleTypes.HEIGHT.getScaleData(e).getScale();
+        return base * height;
+    }
 }

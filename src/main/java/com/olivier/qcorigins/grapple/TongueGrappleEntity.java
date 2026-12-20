@@ -43,7 +43,6 @@ public class TongueGrappleEntity extends ProjectileEntity {
 
     private static final float LAUNCH_SPEED = 2.5f;
     private static final int MAX_FLIGHT_TICKS = 40;      // 2 s de vol maximum
-    private static final double STOP_DISTANCE = 0.75;     // le joueur "colle" en dessous de cette distance
     private static final double OBSTRUCTION_MARGIN = 0.15;   // marge devant le point d'accroche
 
 
@@ -56,6 +55,10 @@ public class TongueGrappleEntity extends ProjectileEntity {
 
     private Consumer<Entity> onDetach;   // serveur uniquement, non sauvegardé
     private BlockPos attachedBlock;   // serveur uniquement
+
+    public void setOnDetach(Consumer<Entity> action) {
+        this.onDetach = action;
+    }
 
     private Predicate<Entity> ownerDetach;
     private Predicate<CachedBlockPosition> blockDetach;
@@ -189,7 +192,7 @@ public class TongueGrappleEntity extends ProjectileEntity {
         double distance = toHook.length();
 
         Vec3d real;                                   // vitesse réelle voulue, en blocs/tick
-        if (distance <= this.stopTolerance) {
+        if (distance <= this.stopTolerance * owner.getHeight()) {
             real = Vec3d.ZERO;
         } else {
             real = owner.getVelocity().multiply(motionScale)   // vitesse actuelle en blocs réels
@@ -275,15 +278,6 @@ public class TongueGrappleEntity extends ProjectileEntity {
         return target.getPos().add(worldOffset);
     }
 
-    // Le grappin ne survit pas à un redémarrage : rien à sauvegarder
-    @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) { }
-
-    @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) { }
-
-    public void setOnDetach(Consumer<Entity> action) { this.onDetach = action; }
-
     @Override
     public void remove(RemovalReason reason) {
         if (!this.getWorld().isClient() && onDetach != null && this.getOwner() != null) {
@@ -334,4 +328,12 @@ public class TongueGrappleEntity extends ProjectileEntity {
             this));
         return result.getType() == HitResult.Type.BLOCK;
     }
+
+    // Le grappin ne survit pas à un redémarrage : rien à sauvegarder
+    @Override
+    protected void writeCustomDataToNbt(NbtCompound nbt) { }
+
+    @Override
+    protected void readCustomDataFromNbt(NbtCompound nbt) { }
+
 }
