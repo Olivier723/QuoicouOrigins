@@ -38,8 +38,8 @@ public class FrogHandsOverlay {
     private static final float EDGE_MARGIN = 8f;      // une main si près du bord est évacuée
 
     // Taille totale du fichier PNG
-    private static final int FILE_W = 256;
-    private static final int FILE_H = 256;
+    private static final int FILE_W = 24;
+    private static final int FILE_H = 24;
 
     private static final int[][] COLORS = {
         { 86, 171,  93},
